@@ -4,6 +4,8 @@
 
 # FontMgever
 
+> <sub>/fɒnt 'mʌŋ evər</sub>
+
 > Ex binis fontibus, una familia.
 >
 > 拉丁为骨，汉字为魂；两源既合，乃成一家。
