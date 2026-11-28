@@ -51,3 +51,13 @@ def test_subset_keeps_layout_and_drops_others(tmp_path: Path):
     saved = tmp_path / "subset.ttf"
     font.save(str(saved))
     assert TTFont(str(saved)).getBestCmap() == {0x41: "A"}
+
+
+def test_cff_conversion_can_be_saved(tmp_path: Path):
+    src = _cff_font(tmp_path / "cff.otf")
+    font = load_font(src)
+    out = tmp_path / "converted.ttf"
+    font.save(str(out))
+    saved = TTFont(str(out))
+    assert saved.sfntVersion == "\x00\x01\x00\x00"
+    assert saved.getBestCmap() == {0x41: "A"}

@@ -21,7 +21,9 @@ jobs:
       - name: Offline pipeline tests (synthetic fonts)
         run: pytest -q
       - name: Static analysis
-        run: ruff check .
+        run: |
+          ruff check .
+          ty check src
       - name: Config validation
         run: |
           fontmgever doctor

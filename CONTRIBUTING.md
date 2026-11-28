@@ -42,8 +42,9 @@ python -m pip install -e ".[dev]"
 提交前请至少跑完以下检查：
 
 ```bash
-uv run pytest -q          # 26 个离线测试，不联网
+uv run pytest -q          # 27 个离线测试，不联网
 uv run ruff check .       # 静态检查
+uv run ty check src       # 类型检查
 ```
 
 测试使用 `tests/conftest.py` 中的合成字体，覆盖 freeze → subset → merge → naming → verify 全流程；新增行为请补对应测试。

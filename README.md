@@ -46,7 +46,7 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 - **UPEM 以 base 为准。** override 自动缩放（例如 2048 → 1000），且发生在 subset 之前，`hmtx` / `glyf` / `OS/2` 保持一致。
 - **Unhinted 先出，Hinted 是副本。** 输入先剥掉上游 hint；成品永远是 Unhinted，需要时再对副本跑 `ttfautohint`，两套同名发布。
 - **验证是发布门槛。** `verify` 抛异常而不是打印警告：名称、字重、UPEM、必需字符、冻结结果、等宽数字、hint 状态、体积，任一项失败 release job 就不会执行。
-- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，26 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
+- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，27 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
 - **CI 按组合 × 变体 × 字重拆 matrix。** 失败只重跑对应条目；上游压缩包通过 `actions/cache` 共享，避免重复下载。
 
 ## 🚀 快速开始
@@ -92,7 +92,7 @@ fontmgever build --config configs/font-fusion.toml --package
 - [X] RIBBI + typographic 命名、OS/2、垂直度量
 - [X] Unhinted / Hinted 双产物与 `ttfautohint` 封装
 - [X] 发布前硬校验（名称、字重、字符、feature、hint、体积）
-- [X] 离线合成字体 fixture 与 26 个回归测试
+- [X] 离线合成字体 fixture 与 27 个回归测试
 - [X] `watch-upstream` 每小时巡检，按 `tag + size + sha256` 判断变化
 - [X] `build` 按组合 × 变体 × 字重拆 matrix、缓存上游压缩包、自动打包与发布
 
@@ -133,7 +133,7 @@ A: 在 `[output].variants` 或 `[[combos]].variants` 中选择 `default` / `ui` 
 
 ## 💻 开发与贡献
 
-本项目使用 **Python 3.11+**、[fontTools](https://fonttools.readthedocs.io/) 与 [py7zr](https://github.com/miurahr/py7zr)；测试用 pytest，CI 用 GitHub Actions，ruff 做静态检查（CI 会运行）。推荐使用 [uv](https://docs.astral.sh/uv/) 管理环境。
+本项目使用 **Python 3.11+**、[fontTools](https://fonttools.readthedocs.io/) 与 [py7zr](https://github.com/miurahr/py7zr)；测试用 pytest，CI 用 GitHub Actions，ruff 与 ty 做静态/类型检查（CI 会运行）。推荐使用 [uv](https://docs.astral.sh/uv/) 管理环境。
 
 如果你想参与贡献此项目：
 
@@ -148,8 +148,9 @@ A: 在 `[output].variants` 或 `[[combos]].variants` 中选择 `default` / `ui` 
 4. 做出更改后，运行测试与静态检查：
 
    ```bash
-   uv run pytest -q     # 26 个离线测试
+   uv run pytest -q     # 27 个离线测试
    uv run ruff check .
+   uv run ty check src
    ```
 
 5. 向此仓库提交 Pull Request。

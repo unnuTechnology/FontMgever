@@ -30,9 +30,13 @@ Q: **换一款字体要改什么？**
 
 A: 只改配置：`[[sources]]` 的 repo / asset / member、`weight_map`（两侧字重命名不同时）、`donor_ranges`（哪些码位归西文）、家族名与 PostScript 前缀、`upem`（base 不是 1000 时）、`required_chars`（字符集不同时）。完整清单见[使用指南](quickstart.md#5-换字体后要改什么)。
 
+Q: **合并后超过 65535 个字形怎么办？**
+
+A: 当前流水线输出标准 TrueType `glyf` 表，最多 65535 个字形。Noto CJK 全家桶 TTC（65,535 字形）再叠加西文补字后容易越界；fontTools 会切到 beyond-64k 的大写表，而后续校验与 `ttfautohint` 不支持这种形态。请改用区域子集字体（如 Google Fonts 的 Noto Sans SC，约 3 万字形），或用 `merge.drop_base_ranges` 缩小字符集；越界时构建会给出明确错误而不是产出不可用字体。
+
 Q: **能完全离线构建吗？**
 
-A: 可以，但需要本地字体：`fontmgever build --base path/to/cjk.ttf --donor path/to/latin.ttf`（两者必须成对，且仅适用于单组合配置）。仓库内的 26 个测试本身就是离线的。
+A: 可以，但需要本地字体：`fontmgever build --base path/to/cjk.ttf --donor path/to/latin.ttf`（两者必须成对，且仅适用于单组合配置）。仓库内的 27 个测试本身就是离线的。
 
 Q: **UI 变体做了什么？**
 

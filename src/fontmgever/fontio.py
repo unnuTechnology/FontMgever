@@ -43,7 +43,7 @@ def cff_to_ttf(font: TTFont) -> TTFont:
     glyf.glyphOrder = order
     glyf.glyphs = {}
     for name in order:
-        pen = TTGlyphPen(glyph_set)
+        pen = TTGlyphPen(glyph_set)  # ty: ignore[invalid-argument-type]
         glyph = _draw_quadratic(glyph_set, name, pen)
         glyph.recalcBounds(glyf)
         glyf.glyphs[name] = glyph
@@ -54,8 +54,18 @@ def cff_to_ttf(font: TTFont) -> TTFont:
             del font[tag]
     font.sfntVersion = "\x00\x01\x00\x00"
     if "maxp" in font:
-        font["maxp"].tableVersion = 0x00010000
-        font["maxp"].recalc(font)
+        maxp = font["maxp"]
+        maxp.tableVersion = 0x00010000
+        # maxp.recalc() only fills TrueType outline stats; the bytecode fields
+        # must exist before compile() and are all zero for converted CFF fonts.
+        maxp.maxZones = 1
+        maxp.maxTwilightPoints = 0
+        maxp.maxStorage = 0
+        maxp.maxFunctionDefs = 0
+        maxp.maxInstructionDefs = 0
+        maxp.maxStackElements = 0
+        maxp.maxSizeOfInstructions = 0
+        maxp.recalc(font)
     if "post" in font:
         font["post"].formatType = 3.0
     return font
@@ -90,7 +100,7 @@ def subset_font(font: TTFont, unicodes: set[int], *, keep_hints: bool) -> TTFont
     options.layout_features = ["*"]
     options.layout_scripts = ["*"]
     options.name_IDs = list(range(26))
-    options.name_languages = ["*"]
+    options.name_languages = ["*"]  # ty: ignore[invalid-assignment]
     options.name_legacy = True
     options.notdef_outline = True
     options.recommended_glyphs = True

@@ -17,7 +17,7 @@ LOG = logging.getLogger(__name__)
 # Vertical layout tables are optional; CJK bases usually carry them, Latin
 # donors usually do not.  fontTools' merger asserts on ``vhea`` when only one
 # input has the table, so incomplete sets are dropped before merging.
-_VERTICAL_TABLES = ("vhea", "vmtx", "VORG")
+_VERTICAL_TABLES = {"vhea", "vmtx", "vorg"}
 
 
 def _table_tags(path: Path) -> set[str]:
@@ -26,15 +26,20 @@ def _table_tags(path: Path) -> set[str]:
 
 
 def merge_files(base: Path, donor: Path, out: Path, drop_tables: tuple[str, ...] = ("DSIG",)) -> TTFont:
-    tables = list(drop_tables)
     present = [_table_tags(base), _table_tags(donor)]
-    incomplete = [tag for tag in _VERTICAL_TABLES if not all(tag in tags for tags in present)]
+    all_tags = set().union(*present)
+    vertical_tags = {tag for tag in all_tags if tag.strip().lower() in _VERTICAL_TABLES}
+    incomplete = [tag for tag in vertical_tags if not all(tag in tags for tags in present)]
+
+    # fontTools' merger normalises some table keys to upper case internally, so
+    # every drop tag is registered in both spellings.
+    tables: list[str] = []
+    for tag in (*drop_tables, *incomplete):
+        for spelling in (tag, tag.upper(), tag.lower()):
+            if spelling not in tables:
+                tables.append(spelling)
     if incomplete:
-        LOG.info(
-            "dropping vertical tables %s: not present in every source",
-            ", ".join(incomplete),
-        )
-        tables.extend(tag for tag in incomplete if tag not in tables)
+        LOG.info("dropping vertical tables %s: not present in every source", ", ".join(sorted(incomplete)))
 
     options = Options()
     options.drop_tables = tables
@@ -42,6 +47,12 @@ def merge_files(base: Path, donor: Path, out: Path, drop_tables: tuple[str, ...]
         font = Merger(options=options).merge([str(base), str(donor)])
     except Exception as exc:
         raise FontError(f"merging {base.name} + {donor.name} failed: {exc}") from exc
+    if len(font.getGlyphOrder()) > 0xFFFF:
+        raise FontError(
+            f"merged font from {base.name} + {donor.name} has {len(font.getGlyphOrder())} glyphs, "
+            "above the 65535 limit of standard TrueType; use a smaller per-region CJK base "
+            "(e.g. Google Fonts Noto Sans SC) or drop codepoints via merge.drop_base_ranges"
+        )
     save_font(font, out)
     return font
 
