@@ -64,3 +64,22 @@ def test_ui_mono_variant_combines_both(config_file, base_font, donor_font, tmp_p
     )
     assert combined["hhea"].lineGap == default["hhea"].lineGap + cfg.ui.line_gap
     assert combined["post"].isFixedPitch == 1
+
+
+def test_mono_scale_fit_shrinks_overwide_glyph(config_file, base_font):
+    from dataclasses import replace
+
+    from fontmgever.variants import apply_mono_variant
+
+    cfg = load_config(config_file)
+    font = TTFont(str(base_font))
+    scaled = replace(cfg, mono=replace(cfg.mono, fit="scale"))
+    apply_mono_variant(font, scaled)
+
+    cmap = font.getBestCmap()
+    glyph_name = cmap[0x41]
+    glyph = font["glyf"][glyph_name]
+    glyph.recalcBounds(font["glyf"])
+    target = round(font["hmtx"].metrics[cmap[0x4E2D]][0] * cfg.mono.ratio)
+    assert font["hmtx"].metrics[glyph_name][0] == target
+    assert glyph.xMax - glyph.xMin <= target

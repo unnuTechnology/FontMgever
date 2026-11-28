@@ -52,6 +52,7 @@ def test_build_weight_end_to_end(config_file, base_font, donor_font, tmp_path: P
     # 5. Naming, vertical metrics and weight class.
     assert font["name"].getName(16, 3, 1, 0x409).toUnicode() == "Test Fused"
     assert font["name"].getName(6, 3, 1, 0x409).toUnicode() == "TestFused-Regular"
+    assert font["name"].getName(10, 3, 1, 0x409).toUnicode() == "Synthetic test fusion"
     assert font["OS/2"].usWeightClass == 400
     assert font["OS/2"].fsSelection & 0x80
     assert font["hhea"].ascent == 880
