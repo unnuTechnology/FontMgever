@@ -1,0 +1,213 @@
+# FontMgever — 通用字体合成模板（多 CJK base × 多 Latin override）
+#
+# 这是一个**待填充**的配置模板：所有 `[填写 ...]` 都需要替换成你的字体信息。
+# 字段说明见 docs/configuration.md；逐步操作见 docs/quickstart.md。
+#
+# 流水线：
+#   base (CJK)  ─┐
+#                ├─ freeze override → subset → merge → variant(UI/Mono) → metrics/names → hint → verify → package
+#   override    ─┘
+#
+# 所有 base × 所有 override 会自动组成 combo；每个 combo 可单独指定风格变体。
+# 默认采用「UI」取向：半宽标点/引号来自 override，并冻结等宽数字。
+# 想要 Sarasa Gothic 的全宽引号，把 ui.quote_source 改成 "base"。
+
+schema_version = 2
+
+[project]
+id = "[填写项目 id，如 my-font]"
+name = "[填写项目名，如 My Font]"
+# 当前仅支持 OFL-1.1：它同时决定 nameID 13 文案、license_url 默认值，
+# 以及 7z 包内随附的许可证文件（assets/OFL.txt）。
+license = "OFL-1.1"
+description = "[填写项目描述]"
+
+[output]
+dir = "dist"
+# none | hint | both。"both" 会同时发布 Unhinted 与 Hinted。
+hinting = "both"
+hint_args = ["--no-info"]
+# 风格变体：default / ui / mono / ui-mono（可用数组同时开启多个）。
+variants = ["default"]
+keep_intermediate = false
+
+[family]
+name = "[填写英文家族名，如 My Sans]"
+postscript_prefix = "[填写 PostScript 前缀，如 MySans]"
+version = "1.000"
+# "auto" = 所有上游都真实存在的字重交集；也可写死 ["Regular", "Bold"]。
+weights = "auto"
+style_candidates = ["Thin", "ExtraLight", "Light", "Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Heavy"]
+vendor_id = "[填写 4 位厂商 ID]"
+designer = "[填写设计师/上游作者]"
+copyright = "[填写版权声明，必须保留上游版权]"
+# 省略时按 project.license 自动取默认 URL（OFL-1.1 → scripts.sil.org/OFL）。
+license_url = "https://scripts.sil.org/OFL"
+# 个别字重的 OS/2 usWeightClass 需要覆盖时使用（一般不需要）：
+# [family.weight_classes]
+# Black = 900
+
+[family.names.en_US]
+family = "[填写英文家族名]"
+
+# 支持 en_US / zh_CN / zh_TW / zh_HK / ja_JP / ko_KR；family 是唯一必需字段。
+# 多 combo 时可用 {name} / {base} / {override} / {base_id} / {override_id} 模板。
+[family.names.zh_CN]
+family = "[填写中文家族名]"
+
+# ---------------------------------------------------------------------------
+# 上游源：至少一个 role = "base"（CJK）与一个 role = "override"（拉丁/补充）
+# 多个 base × 多个 override 会自动生成所有组合。
+# ---------------------------------------------------------------------------
+
+[[sources]]
+id = "cjk"
+role = "base"
+# 仅用于组合命名/日志，可选。
+label = "CJK"
+repo = "[填写 CJK 上游 owner/repo]"
+# latest 或固定 tag（固定 tag 可让构建可复现）。
+release = "latest"
+asset = "[填写 CJK Release 资产文件名，如 XxxSansTTFs.7z]"
+# auto 会按资产后缀判断 zip / 7z；也可以显式写 "zip" / "7z" / "raw"。
+archive = "auto"
+# 匹配压缩包内成员的 basename；{style} 会被替换为字重名。
+member = "[填写 CJK 成员模式，如 XxxSans-{style}.ttf]"
+strip_hints = true
+
+[[sources]]
+id = "latin"
+role = "override"
+label = "Latin"
+repo = "[填写 override 上游 owner/repo]"
+release = "latest"
+asset = "[填写 override Release 资产文件名，如 Xxx-4.1.zip]"
+archive = "auto"
+member = "[填写 override 成员模式，如 Xxx-{style}.ttf]"
+strip_hints = true
+
+# 如果两侧字重命名不同，在这里映射（canonical → 上游名），例如：
+# [sources.latin.weight_map]
+# Heavy = "Black"
+
+# ---------------------------------------------------------------------------
+# 组合：省略 [[combos]] 时自动生成所有 base × override。
+# 显式声明可指定家族名、PS 前缀与该组合要构建的风格变体。
+# ---------------------------------------------------------------------------
+# [[combos]]
+# id = "shanggu-inter"
+# base = "cjk"
+# override = "latin"
+# name = "Mgever Sans Shanggu Inter"
+# postscript_prefix = "MgeverSansShangguInter"
+# variants = ["default", "ui", "mono"]
+#
+# [combos.names.zh_CN]
+# family = "墨格黑体"
+
+# ---------------------------------------------------------------------------
+# 合并：这些码位从 override 取，其余保留 base
+# ---------------------------------------------------------------------------
+
+[merge]
+# 默认覆盖拉丁/希腊/西里尔/标点/箭头/数学符号/框线/几何/杂项符号。
+# U+2000-206F 是 UI 半宽引号的关键；想保留 CJK 全宽标点就从这里删掉它。
+donor_ranges = [
+  "U+0000-02FF",
+  "U+0300-036F",
+  "U+0370-03FF",
+  "U+0400-04FF",
+  "U+1E00-1EFF",
+  "U+2000-206F",
+  "U+2070-209F",
+  "U+20A0-20CF",
+  "U+2100-214F",
+  "U+2150-218F",
+  "U+2190-21FF",
+  "U+2200-22FF",
+  "U+2300-23FF",
+  "U+2500-257F",
+  "U+25A0-25FF",
+  "U+2600-26FF",
+  "U+FB00-FB06",
+]
+# 合并时额外丢弃的表。只在 base / override 一侧存在的 vhea / vmtx / VORG
+# 会自动被丢弃（fontTools 无法合并单侧纵向度量表），不必手写在这里。
+drop_tables = ["DSIG"]
+# upem 省略时以 base 的 unitsPerEm 为准，override 会自动缩放。
+# upem = 1000
+# 额外从 base 丢弃的码位区间（在取出 override 交集之后执行）。
+# drop_base_ranges = ["U+3000-303F"]
+
+# ---------------------------------------------------------------------------
+# 冻结（freeze）
+# ---------------------------------------------------------------------------
+# 已对照 be5invis/Sarasa-Gothic 核实：它 bake Inter 的 ss03（圆引号/逗号）
+# 与 cv10（Capital G with spur），drop 其余 cvXX/ssXX，并对 UI 家族 bake
+# tnum（排除 U+002D）。Sarasa 没有冻结 calt/dlig，它们保持普通 feature。
+#
+# 想要 calt/dlig/ss01/ss02 也常开：
+#   fontmgever build --freeze calt,dlig,ss01,ss02
+# 单替换会被 bake 进 cmap（会改变默认字形），上下文/连字会被 promote 到 rlig。
+# 注意：UI/Mono 变体只改度量与轮廓，不改变这里的 feature 冻结结果。
+
+[freeze.latin]
+tags = ["ss03", "cv10"]
+single = "bake"
+contextual = "promote"
+promote_as = "rlig"
+drop = [
+  "cv01", "cv02", "cv03", "cv04", "cv05", "cv06", "cv07", "cv08", "cv09",
+  "cv10", "cv11", "cv12", "cv13",
+  "ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08",
+]
+# 按 tag 排除码位，例如 tnum 跳过 U+002D 连字符：
+# [freeze.latin.exclude]
+# tnum = ["U+002D"]
+
+# ---------------------------------------------------------------------------
+# UI 取向与 UI 变体
+# ---------------------------------------------------------------------------
+
+[ui]
+# 冻结等宽数字（Sarasa UI 的 isTNUM），并跳过连字符。
+tnum = true
+tnum_exclude = ["U+002D"]
+# latin = 半宽引号（Sarasa UI）；base = 全宽引号（Sarasa Gothic）。
+quote_source = "latin"
+# 以下仅在构建 ui / ui-mono 变体时生效：削减引号两侧边距并收紧行距。
+quote_ranges = ["U+0022", "U+0027", "U+00AB-00BB", "U+2018-201F", "U+2039-203A"]
+quote_margin = 20
+line_gap = -50
+
+# ---------------------------------------------------------------------------
+# Mono 变体：把英文/符号强制为 CJK 字宽的一半（严格 2:1）
+# ---------------------------------------------------------------------------
+
+[mono]
+# 参与半角化的码位；省略时使用 merge.donor_ranges。
+# ranges = ["U+0000-024F", "U+1E00-1EFF", "U+2000-206F"]
+# 目标宽度 = CJK 字宽 × ratio。
+ratio = 0.5
+# 用哪个码位测量 CJK 字宽。
+cjk_reference = "U+4E2D"
+# center = 居中到目标宽度；scale = 超宽时先水平缩放再居中。
+fit = "center"
+
+[metrics]
+# 全部可省略。省略时 ascender = 0.88 UPEM，descender = -0.12 UPEM，line_gap = 0；
+# winAscent / winDescent 取「配置值」与「实际字形极值」的较大者。
+# ascender = 880
+# descender = -120
+# line_gap = 0
+# typo_ascender = 880
+# typo_descender = -120
+# typo_line_gap = 0
+# win_ascent = 1000
+# win_descent = 200
+
+[verify]
+# 按你的字符集调整：这些字符必须出现在成品 cmap 中。
+required_chars = ["A", "a", "0", "中", "あ", "한", "→", "…", "—"]
+min_glyphs = 1000
+max_size_mb = 80

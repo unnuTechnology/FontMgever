@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - name: Offline pipeline tests (synthetic fonts)
+        run: pytest -q
+      - name: Static analysis
+        run: ruff check .
+      - name: Config validation
+        run: |
+          fontmgever doctor
+          python - <<'PY'
+          from fontmgever.config import load_config
+          from fontmgever.errors import ConfigError
+
+          try:
+              cfg = load_config("configs/font-fusion.toml")
+          except ConfigError as exc:
+              if "占位符" not in str(exc):
+                  raise
+              print("template config is not filled yet (expected for a template)")
+              print(str(exc).splitlines()[0])
+          else:
+              print("config ok:", cfg.project.id, cfg.family.name)
+          PY
