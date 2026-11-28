@@ -42,7 +42,7 @@ python -m pip install -e ".[dev]"
 提交前请至少跑完以下检查：
 
 ```bash
-uv run pytest -q          # 27 个离线测试，不联网
+uv run pytest -q          # 30 个离线测试，不联网
 uv run ruff check .       # 静态检查
 uv run ty check src       # 类型检查
 ```

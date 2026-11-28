@@ -22,6 +22,10 @@ Q: **为什么 `calt` 不能 `bake`？**
 
 A: `bake` 只处理单替换（直接改写 `cmap`）。`calt` / `dlig` 是上下文或连字替换，无法用 cmap 表达；默认 `contextual = "promote"` 把它改挂到 `rlig`，或对该 tag 用 `drop`。强行 bake 会报错，这是刻意的。
 
+Q: **Release 的 asset 名带版本号（如 `Inter-4.2.zip`），每次都要改配置吗？**
+
+A: 不用。`sources.asset` 支持正则：先按精确文件名匹配，找不到时对所有 asset 名做 `re.fullmatch`；例如 `asset = "Inter-.*\\.zip"`。正则命中多个或一个都没命中都会直接报错并列出候选，避免选错包。
+
 Q: **上游重新上传了同名 asset，watcher 能发现吗？**
 
 A: 能。state 比较的是 `tag + asset size + sha256`，不只是 tag；同名资产内容变了也会触发构建。
@@ -36,7 +40,7 @@ A: 当前流水线输出标准 TrueType `glyf` 表，最多 65535 个字形。No
 
 Q: **能完全离线构建吗？**
 
-A: 可以，但需要本地字体：`fontmgever build --base path/to/cjk.ttf --donor path/to/latin.ttf`（两者必须成对，且仅适用于单组合配置）。仓库内的 27 个测试本身就是离线的。
+A: 可以，但需要本地字体：`fontmgever build --base path/to/cjk.ttf --donor path/to/latin.ttf`（两者必须成对，且仅适用于单组合配置）。仓库内的 30 个测试本身就是离线的。
 
 Q: **UI 变体做了什么？**
 

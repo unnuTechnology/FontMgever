@@ -68,6 +68,8 @@ label = "CJK"
 repo = "[填写 CJK 上游 owner/repo]"
 # latest 或固定 tag（固定 tag 可让构建可复现）。
 release = "latest"
+# 资产名或正则；精确同名优先，找不到才按正则整体匹配，多个命中会报错。
+# 带版本号的资产可写：asset = "XxxSansTTFs-.*\\.7z"
 asset = "[填写 CJK Release 资产文件名，如 XxxSansTTFs.7z]"
 # auto 会按资产后缀判断 zip / 7z；也可以显式写 "zip" / "7z" / "raw"。
 archive = "auto"
@@ -81,6 +83,7 @@ role = "override"
 label = "Latin"
 repo = "[填写 override 上游 owner/repo]"
 release = "latest"
+# 同上：可写正则，例如 asset = "Xxx-.*\\.zip"
 asset = "[填写 override Release 资产文件名，如 Xxx-4.1.zip]"
 archive = "auto"
 member = "[填写 override 成员模式，如 Xxx-{style}.ttf]"

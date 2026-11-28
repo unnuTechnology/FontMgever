@@ -100,6 +100,12 @@ CI 已安装；本地请装 ttfautohint，或用 `--hinting unhinted` / `output.
 **`GitHub API rate limit reached`**
 设置 `GITHUB_TOKEN`（Actions 里自动注入）。未认证的 60 次/小时在 matrix 下很容易打满。
 
+**`asset pattern ... is ambiguous`**
+说明 `sources.asset` 正则同时命中多个 Release 资产。把正则收紧（例如加上版本号格式或目录前缀），或改成精确文件名；错误信息会列出所有候选。
+
+**`no asset matching ...`**
+精确名和正则都没有命中该 Release 的任何资产。检查 `asset` 是否拼写/大小写一致；错误信息会列出当前 Release 的全部资产名。
+
 **`member pattern ... is ambiguous`**
 说明同一模式在 archive 里命中多个文件。把 `member` 写得更具体（带目录前缀，如 `path/to/MySans-Regular.ttf`）。错误信息会列出候选。
 

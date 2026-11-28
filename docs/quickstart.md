@@ -68,10 +68,10 @@ $ fontmgever doctor
 | `[填写英文家族名]` | `family.names.en_US.family` | 通常与 `family.name` 相同 |
 | `[填写中文家族名]` | `family.names.zh_CN.family` | 中文家族名；不需要可整段删除 |
 | `[填写 CJK 上游 owner/repo]` | `sources[cjk].repo` | 如 `owner/cjk-font` |
-| `[填写 CJK Release 资产文件名，如 XxxSansTTFs.7z]` | `sources[cjk].asset` | Release 里的资产名 |
+| `[填写 CJK Release 资产文件名，如 XxxSansTTFs.7z]` | `sources[cjk].asset` | Release 资产名；也可写正则，如 `XxxSansTTFs-.*\.7z` |
 | `[填写 CJK 成员模式，如 XxxSans-{style}.ttf]` | `sources[cjk].member` | 压缩包内成员模式，`{style}` 会被替换 |
 | `[填写西文上游 owner/repo]` | `sources[latin].repo` | 如 `owner/latin-font` |
-| `[填写西文 Release 资产文件名，如 Xxx-4.1.zip]` | `sources[latin].asset` | Release 里的资产名 |
+| `[填写西文 Release 资产文件名，如 Xxx-4.1.zip]` | `sources[latin].asset` | Release 资产名；也可写正则，如 `Xxx-.*\.zip` |
 | `[填写西文成员模式，如 Xxx-{style}.ttf]` | `sources[latin].member` | 压缩包内成员模式 |
 
 还需要按你的字体调整（这些不是占位符，但通常要改）：
@@ -80,6 +80,7 @@ $ fontmgever doctor
 - `family.style_candidates` / `weights`：决定构建哪些字重；字重上限由 CJK 源决定。
 - `verify.required_chars` / `min_glyphs`：按你的字符集设置。
 - `sources.<id>.weight_map`：两侧字重命名不同时（如 `Heavy = "Black"`）才需要。
+- `sources.<id>.asset`：资产名带版本号时可用正则（精确同名优先，多个命中会报错）。
 - `sources.<id>.label`：多 base / 多 override 自动命名时的显示名（可选）。
 - `[output].variants`：默认构建哪些风格变体（`default` / `ui` / `mono` / `ui-mono`）。
 - `merge.upem`：base 不是 1000 UPEM 时显式指定。

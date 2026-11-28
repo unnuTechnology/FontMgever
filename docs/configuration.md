@@ -76,11 +76,19 @@
 | `label` | id | 组合命名/日志里的显示名 |
 | `repo` | ✓ | `owner/name` |
 | `release` | `latest` | `latest` 或固定 tag（固定 tag 更可复现） |
-| `asset` | ✓ | Release asset 文件名，如 `XxxSansTTFs.7z` |
+| `asset` | ✓ | Release asset 文件名或正则，如 `XxxSansTTFs.7z`、`Inter-.*\.zip` |
 | `archive` | `auto` | `auto`（按后缀）/ `zip` / `7z` / `raw` |
 | `member` | | 打包内成员模式，支持 `{style}` 与 `*` |
 | `weight_map` | `{}` | 本项目字重名 → 上游字重名，如 `Heavy = "Black"` |
 | `strip_hints` | `true` | 载入后先去掉上游 hint |
+
+### asset 匹配规则
+
+- 先按字符串**精确匹配**（推荐 literal 文件名；其中的 `.` 等无需转义）；
+- 精确匹配不到时，把 `asset` 当正则，对 Release 内所有 asset 名做 **整体匹配**（`re.fullmatch`）；
+- 正则必须唯一命中：0 个命中或多于 1 个命中都会直接报错，并列出候选；
+- 例：`asset = "Inter-.*\.zip"` 可匹配 `Inter-4.1.zip`、`Inter-4.2.zip`；TOML 中反斜杠需写成 `\\`；
+- 大小写敏感，且不会自动忽略空格。
 
 ### member 匹配规则
 

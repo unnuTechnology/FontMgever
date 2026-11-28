@@ -42,13 +42,13 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 - **一份 TOML = 一次合成。** 代码里没有具体字体名。上游仓库、资产名、成员模式、字重映射、冻结列表、码位区间、命名、度量、校验阈值，全部在配置里。
 - **多 Base × 多 Override。** 可同时配置多个 CJK 基底与多个拉丁/补充字体，自动生成所有组合（也可用 `[[combos]]` 显式挑选）；每个组合能分别指定要构建的风格变体，Release 一次输出全部套装。
 - **UI / Mono 变体。** 参考 Sarasa UI：UI 变体削减引号两侧边距并收紧行距；Mono 变体把英文/符号强制为 CJK 字宽的一半（严格 2:1），适合中英等宽合并。两者只改度量与轮廓，不改变 feature 冻结结果。
-- **自动跟随上游。** `watch-upstream` 每小时比对 `tag + asset size + sha256`；有变化才提交 `state/upstream.json` 并派发构建，没有变化不会产生空提交。上游「重传同名 asset」也能被发现。
+- **自动跟随上游。** `watch-upstream` 每小时比对 `tag + asset size + sha256`；`sources.asset` 支持正则匹配带版本号的 Release 资产名，冲突时直接报错；有变化才提交 `state/upstream.json` 并派发构建，没有变化不会产生空提交。上游「重传同名 asset」也能被发现。
 - **冻结是显式动作，不是口号。** `bake` 把单替换写进 `cmap` 并删除 feature；`promote` 保留 lookup 但改挂到 `rlig`；`drop` 直接移除。`bake` 遇到连字/上下文替换会**报错**，不会「以为冻了其实没冻」。
 - **按真实 cmap 交集切分。** 只有 override 真有的码位才从西文取；override 缺制表符、缺箭头时，base 的字形会保留，不会出现「区间写了但字没了」的空洞。
 - **UPEM 以 base 为准。** override 自动缩放（例如 2048 → 1000），且发生在 subset 之前，`hmtx` / `glyf` / `OS/2` 保持一致。
 - **Unhinted 先出，Hinted 是副本。** 输入先剥掉上游 hint；成品永远是 Unhinted，需要时再对副本跑 `ttfautohint`，两套同名发布。
 - **验证是发布门槛。** `verify` 抛异常而不是打印警告：名称、字重、UPEM、必需字符、冻结结果、等宽数字、hint 状态、体积，任一项失败 release job 就不会执行。
-- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，27 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
+- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，30 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
 - **CI 按组合 × 变体 × 字重拆 matrix。** 失败只重跑对应条目；上游压缩包通过 `actions/cache` 共享，避免重复下载。
 
 ## 🚀 快速开始
@@ -94,7 +94,7 @@ fontmgever build --config configs/font-fusion.toml --package
 - [X] RIBBI + typographic 命名、OS/2、垂直度量
 - [X] Unhinted / Hinted 双产物与 `ttfautohint` 封装
 - [X] 发布前硬校验（名称、字重、字符、feature、hint、体积）
-- [X] 离线合成字体 fixture 与 27 个回归测试
+- [X] 离线合成字体 fixture 与 30 个回归测试
 - [X] `watch-upstream` 每小时巡检，按 `tag + size + sha256` 判断变化
 - [X] `build` 按组合 × 变体 × 字重拆 matrix、缓存上游压缩包、自动打包与发布
 
@@ -150,7 +150,7 @@ A: 在 `[output].variants` 或 `[[combos]].variants` 中选择 `default` / `ui` 
 4. 做出更改后，运行测试与静态检查：
 
    ```bash
-   uv run pytest -q     # 27 个离线测试
+   uv run pytest -q     # 30 个离线测试
    uv run ruff check .
    uv run ty check src
    ```
