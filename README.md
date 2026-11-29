@@ -35,7 +35,7 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 - **目标用户**：想用自己的 CJK 字库搭配心仪西文字体、又不想维护一套构建脚本的人；想研究 Sarasa 式合成流程、希望有一条可离线回归的参考实现的人。
 - **非目标用户**：想要图形界面、不想读配置的人；需要可变字体、TTC、斜体或等宽变体的人；需要 Sarasa 级别 CJK 专用 hinting 的人（见[路线图](#-路线图)中的「暂不支持」）。
 
-本仓库**不附带字体**：`configs/font-fusion.toml` 只是一份可复制的骨架，所有字体相关值都写成 `[填写 ...]`。推荐把它复制到**独立的字体仓库**，再把 FontMgever 作为 git submodule 引入；不要再 clone 本仓库后直接修改它的配置。可运行的完整示例见 [unnuTechnology/SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。项目暂未提供在线试用。
+本仓库**不附带字体**：`configs/font-fusion.toml` 只是一份可复制的骨架，所有字体相关值都写成 `[填写 ...]`。推荐用 [unnuTechnology/FontMgeverTemplate](https://github.com/unnuTechnology/FontMgeverTemplate) 的 **Use this template** 创建独立字体仓库，再把 FontMgever 作为 git submodule 引入；不要再 clone 本仓库后直接修改它的配置。真实项目示例见 [unnuTechnology/SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。项目暂未提供在线试用。
 
 ## ✨ 特点
 
@@ -53,7 +53,9 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 
 ## 🚀 快速开始
 
-> **推荐方式：在你的字体仓库里把 FontMgever 作为 git submodule 引入。** 不要再 clone FontMgever 后直接改 `configs/font-fusion.toml`；本仓库里的这份文件只是供复制的骨架。完整步骤见[使用指南](docs/quickstart.md)，可运行示例见 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。
+> **最快路径：** 打开 [FontMgeverTemplate](https://github.com/unnuTechnology/FontMgeverTemplate)，点 **Use this template** 创建你的字体仓库。子模块、`pyproject.toml` 与 Actions 已经接好，只需要填写 `configs/font-fusion.toml`。模板仓库刻意不带文档，文档都在本仓库。
+>
+> 已有字体仓库、想手动接入时，按下面的命令操作；完整步骤见[使用指南](docs/quickstart.md)，真实项目示例见 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。
 
 ```bash
 # 1. 在你的字体仓库中引入引擎
@@ -139,7 +141,7 @@ git submodule update --remote vendor/FontMgever
 
 ## 🗺️ 画廊
 
-本仓库是引擎与配置骨架，本身不发布字体。实际产物请见 [SumitsugiFont Releases](https://github.com/unnuTechnology/SumitsugiFont/releases)；它同时也是子模块接入方式的完整参考。
+本仓库是引擎与配置骨架，本身不发布字体。最小接入示例见 [FontMgeverTemplate](https://github.com/unnuTechnology/FontMgeverTemplate)；实际产物请见 [SumitsugiFont Releases](https://github.com/unnuTechnology/SumitsugiFont/releases)。
 
 使用 FontMgever 生成自己的字体后，欢迎把「同一段中英混排文本在产物下的渲染截图」提交到 Issue，这里会按 Unhinted / Hinted 变体归档。
 
@@ -147,7 +149,7 @@ git submodule update --remote vendor/FontMgever
 
 Q: **为什么不再推荐 clone FontMgever 后直接改配置？**
 
-A: 引擎和字体项目是两条生命周期：字体仓库需要自己的 config、CI、Release 和版权信息，而 FontMgever 需要独立升级。把 FontMgever 作为 `vendor/FontMgever` 子模块引入，字体仓库只保留自己的 `configs/font-fusion.toml`；更新引擎时移动子模块指针即可，不需要把上游代码复制进字体仓库。
+A: 引擎和字体项目是两条生命周期：字体仓库需要自己的 config、CI、Release 和版权信息，而 FontMgever 需要独立升级。推荐直接用 [FontMgeverTemplate](https://github.com/unnuTechnology/FontMgeverTemplate) 创建字体仓库，或手动把 FontMgever 作为 `vendor/FontMgever` 子模块引入；字体仓库只保留自己的 `configs/font-fusion.toml`，更新引擎时移动子模块指针即可。
 
 Q: **从骨架复制配置后还留着 `[填写 ...]`，为什么直接报错？**
 

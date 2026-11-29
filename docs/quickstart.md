@@ -10,11 +10,35 @@
 - 只有需要 **Hinted** 产物时才需要 `ttfautohint`；没有它也能构建 Unhinted。安装方式：Ubuntu/Debian `sudo apt install ttfautohint`，macOS `brew install ttfautohint`，Windows 见 <https://freetype.org/ttfautohint/>。
 - 平台：任何能跑 Python 的系统。CI 跑在 `ubuntu-latest`，本地 Windows / macOS 同样可用（`ttfautohint` 需自行安装）。
 
-## 1. 在字体仓库中引入 FontMgever（推荐）
+## 1. 创建字体仓库并引入 FontMgever（推荐）
 
-FontMgever 推荐作为**独立字体仓库的 git submodule** 使用，而不是 clone 本仓库后直接修改 `configs/font-fusion.toml`。以下命令都在你的字体仓库中执行。
+FontMgever 推荐作为**独立字体仓库的 git submodule** 使用，而不是 clone 本仓库后直接修改 `configs/font-fusion.toml`。
 
-### 1.1 添加子模块并复制配置骨架
+### 1.1 用模板仓库创建（推荐）
+
+打开 [unnuTechnology/FontMgeverTemplate](https://github.com/unnuTechnology/FontMgeverTemplate)，点 **Use this template** → **Create a new repository**。
+
+模板已经包含：
+
+- `vendor/FontMgever` 子模块；
+- 指向子模块的 setuptools / pytest / ruff 配置；
+- `ci` / `build` / `watch-upstream` / `update-engine` workflows；
+- 可复制的 `configs/font-fusion.toml` 与 `assets/OFL.txt`。
+
+创建后 clone（带子模块）：
+
+```bash
+git clone --recurse-submodules https://github.com/<you>/<repo>.git
+cd <repo>
+```
+
+然后直接跳到[第 2 节](#2-准备配置)填写配置即可。模板仓库刻意不带文档，使用说明都在本仓库。
+
+### 1.2 手动接入已有字体仓库
+
+如果你已经有字体仓库，不想从模板重建，按以下步骤接入。
+
+#### 添加子模块并复制配置骨架
 
 ```bash
 git submodule add https://github.com/unnuTechnology/FontMgever.git vendor/FontMgever
@@ -30,7 +54,7 @@ git submodule update --init --recursive
 
 > `vendor/FontMgever` 是推荐路径；如果改用其他路径，下面所有路径都要一起改。
 
-### 1.2 让 setuptools 与 pytest 找到子模块
+#### 让 setuptools 与 pytest 找到子模块
 
 在字体仓库的 `pyproject.toml` 中新增：
 
@@ -47,7 +71,7 @@ src = ["vendor/FontMgever/src"]
 
 CI 里执行 `ty check` 时也用 `ty check vendor/FontMgever/src`。
 
-### 1.3 CI 检出子模块
+#### CI 检出子模块
 
 所有 `actions/checkout` 都要带子模块，否则构建机上只有空目录：
 
@@ -57,7 +81,7 @@ CI 里执行 `ty check` 时也用 `ty check vendor/FontMgever/src`。
     submodules: recursive
 ```
 
-### 1.4 安装并确认
+#### 安装并确认
 
 使用 pip：
 
@@ -89,7 +113,7 @@ $ fontmgever doctor
 
 `ttfautohint` 为 `null` 只影响 Hinted 产物，其余功能正常。`github_token` 为 `false` 时，访问 GitHub API 会受限。
 
-> 更新引擎时只需移动子模块指针：`git submodule update --remote vendor/FontMgever`。如果希望自动更新，可以参考 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont) 的 `update-engine` workflow。
+> 更新引擎时只需移动子模块指针：`git submodule update --remote vendor/FontMgever`。如果希望自动更新，可以参考模板仓库与 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont) 的 `update-engine` workflow。
 
 > [!WARNING]
 >
