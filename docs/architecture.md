@@ -27,7 +27,7 @@ src/fontmgever/
   package.py        7z / sha256 / release notes（按组合、变体分组）
   state.py          上游状态 diff
 tests/              合成字体 fixture，离线跑完整流水线
-configs/            待填充的 TOML 模板
+configs/            可复制的 TOML 骨架（在字体仓库中使用）
 docs/               架构、配置、先例分析、发布说明
 .github/workflows/  ci / watch-upstream / build
 ```

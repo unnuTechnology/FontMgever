@@ -35,7 +35,7 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 - **目标用户**：想用自己的 CJK 字库搭配心仪西文字体、又不想维护一套构建脚本的人；想研究 Sarasa 式合成流程、希望有一条可离线回归的参考实现的人。
 - **非目标用户**：想要图形界面、不想读配置的人；需要可变字体、TTC、斜体或等宽变体的人；需要 Sarasa 级别 CJK 专用 hinting 的人（见[路线图](#-路线图)中的「暂不支持」）。
 
-本仓库**不附带字体**：`configs/font-fusion.toml` 是一份待填充模板，所有字体相关值都写成 `[填写 ...]`。填入你的上游、`fontmgever plan` 通过之后，才算真正开始。项目暂未提供在线试用。
+本仓库**不附带字体**：`configs/font-fusion.toml` 只是一份可复制的骨架，所有字体相关值都写成 `[填写 ...]`。推荐把它复制到**独立的字体仓库**，再把 FontMgever 作为 git submodule 引入；不要再 clone 本仓库后直接修改它的配置。可运行的完整示例见 [unnuTechnology/SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。项目暂未提供在线试用。
 
 ## ✨ 特点
 
@@ -48,31 +48,59 @@ FontMgever 是一个 **config-driven 的字体合成模板**。它把「CJK 字�
 - **UPEM 以 base 为准。** override 自动缩放（例如 2048 → 1000），且发生在 subset 之前，`hmtx` / `glyf` / `OS/2` 保持一致。
 - **Unhinted 先出，Hinted 是副本。** 输入先剥掉上游 hint；成品永远是 Unhinted，需要时再对副本跑 `ttfautohint`，两套同名发布。
 - **验证是发布门槛。** `verify` 抛异常而不是打印警告：名称、字重、UPEM、必需字符、冻结结果、等宽数字、hint 状态、体积，任一项失败 release job 就不会执行。
-- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，30 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
+- **离线可回归。** `tests/conftest.py` 用 fontTools 现造两个小字体，33 个测试不联网就能跑完 freeze → subset → merge → variant → naming → verify。
 - **CI 按组合 × 变体 × 字重拆 matrix。** 失败只重跑对应条目；上游压缩包通过 `actions/cache` 共享，避免重复下载。
 
 ## 🚀 快速开始
 
-> 完整步骤（环境检查、占位符清单、冻结与 hinting）见 **[使用指南](docs/quickstart.md)**。
+> **推荐方式：在你的字体仓库里把 FontMgever 作为 git submodule 引入。** 不要再 clone FontMgever 后直接改 `configs/font-fusion.toml`；本仓库里的这份文件只是供复制的骨架。完整步骤见[使用指南](docs/quickstart.md)，可运行示例见 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont)。
 
 ```bash
-git clone https://github.com/unnuTechnology/FontMgever.git
-cd FontMgever
-uv sync --extra test        # 或 python -m venv .venv && pip install -e ".[test]"
-fontmgever doctor           # 检查 fontTools / py7zr / ttfautohint
+# 1. 在你的字体仓库中引入引擎
+git submodule add https://github.com/unnuTechnology/FontMgever.git vendor/FontMgever
+
+# 2. 复制配置骨架，改成你的字体
+mkdir -p configs
+cp vendor/FontMgever/configs/font-fusion.toml configs/font-fusion.toml
 ```
 
-然后填写 [`configs/font-fusion.toml`](configs/font-fusion.toml) 中的 `[填写 ...]` 占位符，确认上游可解析：
+你的 `pyproject.toml` 需要从子模块发现包，并把测试指过去：
+
+```toml
+[tool.setuptools.packages.find]
+where = ["vendor/FontMgever/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["vendor/FontMgever/tests"]
+```
+
+GitHub Actions 的 checkout 也要带上子模块：
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    submodules: recursive
+```
+
+安装并确认环境：
+
+```bash
+uv sync --extra test
+fontmgever doctor
+```
+
+先把上游解析跑通，再做冒烟构建和全量打包：
 
 ```bash
 fontmgever plan --config configs/font-fusion.toml
 fontmgever build --config configs/font-fusion.toml --weights Regular --hinting unhinted
+fontmgever build --config configs/font-fusion.toml --package
 ```
 
-`plan` 通过后即可全量构建并打包：
+引擎更新只需移动子模块指针：
 
 ```bash
-fontmgever build --config configs/font-fusion.toml --package
+git submodule update --remote vendor/FontMgever
 ```
 
 产物结构、各命令参数与离线构建方式见[使用指南](docs/quickstart.md#3-基本使用)。
@@ -94,7 +122,7 @@ fontmgever build --config configs/font-fusion.toml --package
 - [X] RIBBI + typographic 命名、OS/2、垂直度量
 - [X] Unhinted / Hinted 双产物与 `ttfautohint` 封装
 - [X] 发布前硬校验（名称、字重、字符、feature、hint、体积）
-- [X] 离线合成字体 fixture 与 30 个回归测试
+- [X] 离线合成字体 fixture 与 33 个回归测试
 - [X] `watch-upstream` 每小时巡检，按 `tag + size + sha256` 判断变化
 - [X] `build` 按组合 × 变体 × 字重拆 matrix、缓存上游压缩包、自动打包与发布
 
@@ -111,15 +139,19 @@ fontmgever build --config configs/font-fusion.toml --package
 
 ## 🗺️ 画廊
 
-目前还没有可展示的字体样张：本仓库是模板，`configs/font-fusion.toml` 尚未填入具体字体，因此也没有可发布的 Release。
+本仓库是引擎与配置骨架，本身不发布字体。实际产物请见 [SumitsugiFont Releases](https://github.com/unnuTechnology/SumitsugiFont/releases)；它同时也是子模块接入方式的完整参考。
 
-填入你的上游并构建之后，欢迎把「同一段中英混排文本在 FontMgever 产物下的渲染截图」提交到 Issue，这里会按 Unhinted / Hinted 变体归档。
+使用 FontMgever 生成自己的字体后，欢迎把「同一段中英混排文本在产物下的渲染截图」提交到 Issue，这里会按 Unhinted / Hinted 变体归档。
 
 ## ❓ FAQs
 
-Q: **配置里还留着 `[填写 ...]`，为什么直接报错？**
+Q: **为什么不再推荐 clone FontMgever 后直接改配置？**
 
-A: 这是刻意的。模板的字体名、上游仓库、资产名一旦猜错，构建会产出名字或版权错误的字体，比直接失败更难排查。`fontmgever` 在加载配置时列出全部未填项并拒绝继续。
+A: 引擎和字体项目是两条生命周期：字体仓库需要自己的 config、CI、Release 和版权信息，而 FontMgever 需要独立升级。把 FontMgever 作为 `vendor/FontMgever` 子模块引入，字体仓库只保留自己的 `configs/font-fusion.toml`；更新引擎时移动子模块指针即可，不需要把上游代码复制进字体仓库。
+
+Q: **从骨架复制配置后还留着 `[填写 ...]`，为什么直接报错？**
+
+A: 这是刻意的。字体名、上游仓库、资产名一旦猜错，构建会产出名字或版权错误的字体，比直接失败更难排查。`fontmgever` 在加载配置时列出全部未填项并拒绝继续。
 
 Q: **为什么只构建出 5、6 个字重？Thin / SemiBold 去哪了？**
 

@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你愿意为 FontMgever 贡献代码、文档或反馈。本文件说明参与方式与开发约定；项目定位与使用方式见 [README](README.md)。
+感谢你愿意为 FontMgever 贡献代码、文档或反馈。本文件说明**开发 FontMgever 引擎本身**的参与方式与约定；如果你只是要用它合成字体，请直接看 [README 快速开始](README.md#-快速开始) 或[使用指南](docs/quickstart.md)，推荐以 git submodule 方式接入，而不是 clone 后改配置。
 
 ## 可以贡献什么
 

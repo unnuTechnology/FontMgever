@@ -1,6 +1,6 @@
 # 配置参考
 
-一个 TOML 描述一次「字体合成」。`configs/font-fusion.toml` 是待填充的模板；所有 `[填写 ...]` 的含义与填法见[使用指南的占位符表](quickstart.md#2-填充配置)。
+一个 TOML 描述一次「字体合成」。实际使用时，把本仓库的 `configs/font-fusion.toml` 骨架复制到你的字体仓库（推荐以 git submodule 方式引入 FontMgever，见[使用指南](quickstart.md#1-在字体仓库中引入-fontmgever推荐)），再按下表填写。占位符逐项说明见[使用指南的配置表](quickstart.md#2-准备配置)。
 
 ## 顶层
 

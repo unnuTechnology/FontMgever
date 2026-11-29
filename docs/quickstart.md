@@ -1,6 +1,6 @@
 # 使用指南
 
-本指南覆盖从零开始使用 FontMgever 的完整步骤：环境检查、安装、填充配置、构建、冻结与 hinting。想先了解项目定位，请回到 [README](../README.md)。
+本指南覆盖在独立字体仓库中以 git submodule 方式使用 FontMgever 的完整步骤：环境检查、引入引擎、准备配置、构建、冻结与 hinting。想先了解项目定位，请回到 [README](../README.md)。
 
 ## 0. 确认条件
 
@@ -10,12 +10,54 @@
 - 只有需要 **Hinted** 产物时才需要 `ttfautohint`；没有它也能构建 Unhinted。安装方式：Ubuntu/Debian `sudo apt install ttfautohint`，macOS `brew install ttfautohint`，Windows 见 <https://freetype.org/ttfautohint/>。
 - 平台：任何能跑 Python 的系统。CI 跑在 `ubuntu-latest`，本地 Windows / macOS 同样可用（`ttfautohint` 需自行安装）。
 
-## 1. 下载与安装
+## 1. 在字体仓库中引入 FontMgever（推荐）
+
+FontMgever 推荐作为**独立字体仓库的 git submodule** 使用，而不是 clone 本仓库后直接修改 `configs/font-fusion.toml`。以下命令都在你的字体仓库中执行。
+
+### 1.1 添加子模块并复制配置骨架
 
 ```bash
-git clone https://github.com/unnuTechnology/FontMgever.git
-cd FontMgever
+git submodule add https://github.com/unnuTechnology/FontMgever.git vendor/FontMgever
+mkdir -p configs
+cp vendor/FontMgever/configs/font-fusion.toml configs/font-fusion.toml
 ```
+
+已经 clone 过字体仓库时，初始化子模块：
+
+```bash
+git submodule update --init --recursive
+```
+
+> `vendor/FontMgever` 是推荐路径；如果改用其他路径，下面所有路径都要一起改。
+
+### 1.2 让 setuptools 与 pytest 找到子模块
+
+在字体仓库的 `pyproject.toml` 中新增：
+
+```toml
+[tool.setuptools.packages.find]
+where = ["vendor/FontMgever/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["vendor/FontMgever/tests"]
+
+[tool.ruff]
+src = ["vendor/FontMgever/src"]
+```
+
+CI 里执行 `ty check` 时也用 `ty check vendor/FontMgever/src`。
+
+### 1.3 CI 检出子模块
+
+所有 `actions/checkout` 都要带子模块，否则构建机上只有空目录：
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    submodules: recursive
+```
+
+### 1.4 安装并确认
 
 使用 pip：
 
@@ -47,13 +89,17 @@ $ fontmgever doctor
 
 `ttfautohint` 为 `null` 只影响 Hinted 产物，其余功能正常。`github_token` 为 `false` 时，访问 GitHub API 会受限。
 
+> 更新引擎时只需移动子模块指针：`git submodule update --remote vendor/FontMgever`。如果希望自动更新，可以参考 [SumitsugiFont](https://github.com/unnuTechnology/SumitsugiFont) 的 `update-engine` workflow。
+
 > [!WARNING]
 >
 > 从 Releases 下载 7z 包后，请对照 Release Notes 表格中的 SHA-256 核对，再安装任何字体文件。
 
-## 2. 填充配置
+## 2. 准备配置
 
-唯一必须改的文件是 [`configs/font-fusion.toml`](../configs/font-fusion.toml)。把下表的值替换掉即可——占位符必须整段替换，`fontmgever` 会拒绝加载仍含 `[填写 ...]` 的配置，并列出所有未填项。
+配置位于**你的字体仓库**的 [`configs/font-fusion.toml`](../configs/font-fusion.toml)（从 `vendor/FontMgever/configs/font-fusion.toml` 复制而来）。FontMgever 仓库里的那份只是骨架，不要在那里填完直接发布。
+
+把下表的值替换掉即可——占位符必须整段替换，`fontmgever` 会拒绝加载仍含 `[填写 ...]` 的配置，并列出所有未填项。
 
 | 占位符 | 位置 | 填什么 |
 | --- | --- | --- |
