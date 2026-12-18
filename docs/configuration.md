@@ -165,9 +165,11 @@
 | `quote_source` | `latin` | `latin` = 半宽引号；`base` = 全宽引号 |
 | `quote_ranges` | ASCII/弯引号等 | `ui` 变体要削减边距的引号码位 |
 | `quote_margin` | `20` | `ui` 变体从每个引号左右各削减的 font units，advance 相应减少 `2 × margin` |
-| `line_gap` | `-50` | `ui` 变体加到 `hhea.lineGap` 与 `OS/2.sTypoLineGap` 上的增量（负值更紧） |
+| `line_height` | `1.22` | `ui` 变体的 typographic 行盒高度（em），按 `UPEM × line_height` 重分配 ascent/descent，`lineGap` 固定为 0 |
 
-`quote_margin` 与 `line_gap` **只在构建 `ui` / `ui-mono` 变体时生效**。
+`quote_margin` 与 `line_height` **只在构建 `ui` / `ui-mono` 变体时生效**。
+
+`line_height` 不再通过负 `lineGap` 收紧行距，而是以基线为锚重新分配 ascent/descent：降部至少盖住 Inter 的 `0.24 em` 降部与采样拉丁墨迹，顶部至少保留 CJK 的 `0.88 em`；若采样到的 CJK 墨迹更低/更高，构建末段的墨迹兜底会继续加深 descent 或抬高 ascent。`hhea`、`OS/2` typo 与 `OS/2` win 同步为同一行盒，`head` 的 bbox 也同步。若 `line_height` 小到连 CJK 顶部与降部都放不下，则优先保证墨迹不被裁剪，行盒会相应放大。
 
 ## `[mono]`
 
@@ -182,7 +184,9 @@ Mono 变体会把 `ranges` 内的所有字形 advance 强制为目标宽度，�
 
 ## `[metrics]`
 
-全部可省略。省略时：`ascender = 0.88 * UPEM`，`descender = -0.12 * UPEM`，`lineGap = 0`，`usWinAscent/Descent` 取「配置值」与「实际字形极值」的较大者，并设置 `fsSelection.USE_TYPO_METRICS`。
+全部可省略。省略时：`ascender = 0.88 * UPEM`，`descender = -0.12 * UPEM`，`lineGap = 0`，`usWinAscent/Descent` 与 `ascender / -descender` 同步为同一行盒（只有显式配置 `win_ascent` / `win_descent` 时才覆盖），并设置 `fsSelection.USE_TYPO_METRICS`。
+
+构建末段还会检查采样墨迹（A–Z/a–z、`()[]{}|` 与代表性 CJK）是否落在行盒内：放不下时改为加深 descent / 抬高 ascent 并同步 win 与 head，而不是把负值塞进 `lineGap`；`ui` / `ui-mono` 变体之外会额外留 `2% UPEM` 的降部余量。
 
 | 键 |
 | --- |
@@ -206,8 +210,11 @@ Mono 变体会把 `ranges` 内的所有字形 advance 强制为目标宽度，�
 4. 冻结 tag 已从 GSUB 消失；
 5. `ui.tnum` 时 ASCII 数字 advance 全相等；
 6. `mono` 变体时 `mono.ranges` 内所有 advance 等于目标宽度；
-7. 文件大小；
-8. Unhinted 无 bytecode / Hinted 有 bytecode。
+7. 行盒一致：`hhea.ascent - hhea.descent + hhea.lineGap`、`OS/2` typo 行盒、`usWinAscent + usWinDescent` 三者相等，且 `hhea.lineGap >= 0`、`sTypoLineGap >= 0`；
+8. 降部容墨：`sTypoDescender` 不高于采样拉丁墨迹的最低点，且采样墨迹（拉丁/标点/代表性 CJK）完全落在 typographic 行盒内；
+9. `ui` / `ui-mono` 的行盒必须与默认配置行盒不同（避免 `line_height` 配成和默认一样「改了个寂寞」）；
+10. 文件大小；
+11. Unhinted 无 bytecode / Hinted 有 bytecode。
 
 ## 常见变体写法
 
@@ -273,7 +280,7 @@ quote_source = "base"
 ```toml
 [ui]
 quote_margin = 10
-line_gap = -20
+line_height = 1.3
 
 [mono]
 ratio = 0.5

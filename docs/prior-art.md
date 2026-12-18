@@ -158,7 +158,7 @@ for (const [c, g] of font.cmap.unicode.entries()) {
 | Sarasa 的 pass1 先 bake/drop 再 merge | `build.py` 先 `apply_freeze(donor)` 再 subset/merge |
 | Sarasa 的 `bakeFeature` 只改 cmap | `freeze.bake_feature` 只改 cmap + 删 feature record |
 | Sarasa 的 UI = tnum + 半宽引号 | `ui.tnum` + `merge.donor_ranges` 含 `U+2000-206F` |
-| Sarasa UI 的引号/行距取向 | `ui` 变体：`ui.quote_ranges` / `ui.quote_margin` / `ui.line_gap` |
+| Sarasa UI 的引号/行距取向 | `ui` 变体：`ui.quote_ranges` / `ui.quote_margin` / `ui.line_height` |
 | Sarasa Mono / Maple 的等宽取向 | `mono` 变体：`mono.ranges` / `mono.ratio` / `mono.fit` |
 | Sarasa 的 hcfg 每字重一份 | 换成可选的 `ttfautohint`（接口可替换） |
 | Sarasa 双份 TTF（Hinted/Unhinted） | `dist/ttf` 与 `dist/ttf-hinted` + 两个 7z |

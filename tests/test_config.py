@@ -126,6 +126,31 @@ member = "donor2.ttf"
     assert len({combo.postscript_prefix for combo in cfg.combos}) == 4
 
 
+def test_ui_line_height_default_and_validation(tmp_path):
+    from conftest import TEST_CONFIG
+
+    cfg = load_config(config_file_for(tmp_path, TEST_CONFIG))
+    assert cfg.ui.line_height == 1.22
+
+    tuned = TEST_CONFIG.replace("[ui]\n", "[ui]\nline_height = 1.35\n")
+    cfg = load_config(config_file_for(tmp_path, tuned))
+    assert cfg.ui.line_height == 1.35
+
+    bad = TEST_CONFIG.replace("[ui]\n", "[ui]\nline_height = 0\n")
+    with pytest.raises(ConfigError, match="line_height"):
+        load_config(config_file_for(tmp_path, bad))
+
+    old = TEST_CONFIG.replace("[ui]\n", "[ui]\nline_gap = -50\n")
+    with pytest.raises(ConfigError, match="line_gap"):
+        load_config(config_file_for(tmp_path, old))
+
+
+def config_file_for(tmp_path, text: str):
+    path = tmp_path / "ui.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
 def test_explicit_combo_variants(tmp_path):
     from conftest import TEST_CONFIG
 

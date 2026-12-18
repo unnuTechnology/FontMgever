@@ -194,10 +194,11 @@ class UiCfg:
     # "latin" pulls quotes/punctuation from the donor (half-width, Sarasa UI).
     # "base" keeps the CJK punctuation (full-width, Sarasa Gothic).
     quote_source: str = "latin"
-    # UI style variant: trim both side bearings of these quotes and tighten line spacing.
+    # UI style variant: trim both side bearings of these quotes and set the
+    # line box to an explicit height (em) instead of adding a negative lineGap.
     quote_ranges: RangeSet = DEFAULT_UI_QUOTE_RANGES
     quote_margin: int = 20
-    line_gap: int = -50
+    line_height: float = 1.22
 
 
 @dataclass(frozen=True)
@@ -605,18 +606,25 @@ def load_config(path: str | Path) -> Config:
         freeze[sid] = _parse_freeze(raw, f"freeze.{sid}")
 
     ui_raw = data.get("ui", {})
+    if "line_gap" in ui_raw:
+        raise ConfigError(
+            "[ui].line_gap was replaced by [ui].line_height (em); "
+            "remove line_gap and set line_height, e.g. line_height = 1.22"
+        )
     ui = UiCfg(
         tnum=bool(ui_raw.get("tnum", True)),
         tnum_exclude=_parse_rangeset(ui_raw.get("tnum_exclude", ["U+002D"]), "ui.tnum_exclude"),
         quote_source=ui_raw.get("quote_source", "latin"),
         quote_ranges=_parse_rangeset(ui_raw.get("quote_ranges", DEFAULT_UI_QUOTE_RANGES.as_specs()), "ui.quote_ranges"),
         quote_margin=int(ui_raw.get("quote_margin", 20)),
-        line_gap=int(ui_raw.get("line_gap", -50)),
+        line_height=float(ui_raw.get("line_height", 1.22)),
     )
     if ui.quote_source not in {"latin", "base"}:
         raise ConfigError("[ui].quote_source must be latin|base")
     if ui.quote_margin < 0:
         raise ConfigError("[ui].quote_margin must be >= 0")
+    if ui.line_height <= 0:
+        raise ConfigError("[ui].line_height must be > 0")
 
     mono_raw = data.get("mono", {})
     fit = mono_raw.get("fit", "center")

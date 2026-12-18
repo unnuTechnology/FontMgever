@@ -11,6 +11,7 @@ change metrics, outlines and spacing, never GSUB/GPOS feature freezing.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 
 from fontTools.pens.recordingPen import DecomposingRecordingPen
@@ -18,7 +19,10 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 from .config import STYLE_VARIANTS, ComboCfg, Config, FamilyCfg
+from .linebox import ui_line_box
 from .ranges import RangeSet, parse_range
+
+LOG = logging.getLogger(__name__)
 
 
 def variant_label(variant_id: str) -> str:
@@ -110,7 +114,7 @@ def _update_advance_width_max(font: TTFont) -> None:
 
 
 def apply_ui_variant(font: TTFont, cfg: Config) -> None:
-    """Trim quote side bearings and tighten line spacing (Sarasa UI style)."""
+    """Trim quote side bearings and set a tighter line box (Sarasa UI style)."""
 
     glyphs = font["glyf"]
     hmtx = font["hmtx"]
@@ -129,10 +133,22 @@ def apply_ui_variant(font: TTFont, cfg: Config) -> None:
     if cfg.ui.quote_margin:
         _update_advance_width_max(font)
 
-    delta = int(cfg.ui.line_gap)
-    if delta:
-        font["hhea"].lineGap = int(font["hhea"].lineGap) + delta
-        font["OS/2"].sTypoLineGap = int(font["OS/2"].sTypoLineGap) + delta
+    # UI tightens the line box by redistributing ascent/descent instead of
+    # adding a negative lineGap: the baseline stays anchored, the CJK top keeps
+    # its 0.88 em headroom, and the descent always covers the Latin ink.
+    hhea, os2 = font["hhea"], font["OS/2"]
+    asc, desc, box = ui_line_box(font, cfg)
+    hhea.ascent, hhea.descent, hhea.lineGap = asc, desc, 0
+    os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = asc, desc, 0
+    os2.usWinAscent, os2.usWinDescent = asc, -desc
+    font["head"].yMax, font["head"].yMin = asc, desc
+    LOG.info(
+        "UI line box %.2f em: ascent %d, descent %d (box %d)",
+        cfg.ui.line_height,
+        asc,
+        desc,
+        box,
+    )
 
 
 def apply_mono_variant(font: TTFont, cfg: Config) -> None:

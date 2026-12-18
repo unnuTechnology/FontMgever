@@ -44,7 +44,7 @@ A: 可以，但需要本地字体：`fontmgever build --base path/to/cjk.ttf --d
 
 Q: **UI 变体做了什么？**
 
-A: 参考 Sarasa UI：对 `ui.quote_ranges` 内的引号左右各削减 `ui.quote_margin` 个 font units，并把 `ui.line_gap` 加到行距上（默认 `-50`）。它只改 `hmtx`/`glyf`/`hhea`/`OS/2`，不会改变 `[freeze.*]` 的 feature 冻结结果。
+A: 参考 Sarasa UI：对 `ui.quote_ranges` 内的引号左右各削减 `ui.quote_margin` 个 font units，并按 `ui.line_height`（默认 `1.22` em）重新分配 ascent/descent 来收紧行盒——不使用负 `lineGap`，降部至少盖住 Inter 的 `0.24 em` 降部与采样墨迹，顶部保留 CJK 的 `0.88 em`，`hhea` / `OS/2` typo / `OS/2` win 与 `head` bbox 同步。它只改 `hmtx`/`glyf`/`hhea`/`OS/2`/`head`，不会改变 `[freeze.*]` 的 feature 冻结结果。
 
 Q: **Mono 变体怎么做到中英 2:1？**
 

@@ -178,10 +178,13 @@ tnum = true
 tnum_exclude = ["U+002D"]
 # latin = 半宽引号（Sarasa UI）；base = 全宽引号（Sarasa Gothic）。
 quote_source = "latin"
-# 以下仅在构建 ui / ui-mono 变体时生效：削减引号两侧边距并收紧行距。
+# 以下仅在构建 ui / ui-mono 变体时生效：削减引号两侧边距并按 em 设定行高。
+# line_height = 1.22 表示 UI 变体的 typographic 行盒高度 = 1.22 × UPEM：
+# 基线固定，降部至少盖住 Inter 的 0.24 em 降部与采样墨迹，顶部至少保留 CJK 的 0.88 em；
+# 不使用负 lineGap，hhea / OS/2 typo / OS/2 win 同步为同一行盒。
 quote_ranges = ["U+0022", "U+0027", "U+00AB-00BB", "U+2018-201F", "U+2039-203A"]
 quote_margin = 20
-line_gap = -50
+line_height = 1.22
 
 # ---------------------------------------------------------------------------
 # Mono 变体：把英文/符号强制为 CJK 字宽的一半（严格 2:1）
@@ -199,15 +202,16 @@ fit = "center"
 
 [metrics]
 # 全部可省略。省略时 ascender = 0.88 UPEM，descender = -0.12 UPEM，line_gap = 0；
-# winAscent / winDescent 取「配置值」与「实际字形极值」的较大者。
+# usWinAscent / usWinDescent 默认与 ascender / -descender 同步为同一行盒，
+# 只有显式配置 win_ascent / win_descent 时才覆盖。
 # ascender = 880
 # descender = -120
 # line_gap = 0
 # typo_ascender = 880
 # typo_descender = -120
 # typo_line_gap = 0
-# win_ascent = 1000
-# win_descent = 200
+# win_ascent = 880
+# win_descent = 120
 
 [verify]
 # 按你的字符集调整：这些字符必须出现在成品 cmap 中。

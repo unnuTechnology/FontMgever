@@ -9,9 +9,10 @@ from pathlib import Path
 from fontTools.merge import Merger, Options
 from fontTools.ttLib import TTFont
 
-from .config import Config, MetricsCfg
+from .config import Config
 from .errors import FontError
 from .fontio import save_font
+from .linebox import line_height_ink_extents, resolve_line_metrics
 
 LOG = logging.getLogger(__name__)
 
@@ -112,36 +113,19 @@ def _glyph_extents(font: TTFont) -> tuple[int, int]:
     return y_max, y_min
 
 
-def _latin_letter_extents(font: TTFont) -> tuple[int, int] | None:
-    """Vertical ink extents of A-Z/a-z in the final (post-variant) cmap."""
-
-    cmap = font.getBestCmap() or {}
-    glyf = font["glyf"]
-    y_min: int | None = None
-    y_max: int | None = None
-    for codepoint in (*range(0x41, 0x5B), *range(0x61, 0x7B)):
-        name = cmap.get(codepoint)
-        if name is None:
-            continue
-        glyph = glyf[name]
-        glyph.recalcBounds(glyf)
-        if glyph.numberOfContours == 0:
-            continue
-        y_min = glyph.yMin if y_min is None else min(y_min, glyph.yMin)
-        y_max = glyph.yMax if y_max is None else max(y_max, glyph.yMax)
-    if y_min is None or y_max is None:
-        return None
-    return int(y_min), int(y_max)
-
-
 def ensure_minimum_line_height(font: TTFont, variant: str) -> None:
-    """Keep hhea/typo leading from clipping normal Latin letters.
+    """Grow the typographic line box until the sampled ink fits inside it.
 
-    UI may be tight, but its line box still has to contain A-Z/a-z.  Default
-    and Mono add a small margin so descenders are not flush with the edge.
+    UI may be tight, but its line box still has to contain normal Latin and the
+    CJK sample.  Default and Mono add a small margin so descenders are not
+    flush with the edge.  When the ink does not fit we deepen the descent (or
+    raise the ascent) instead of adding ``lineGap``: negative gaps are not
+    portable, and hhea/typo/win must agree.  Any negative or mismatched
+    ``lineGap`` is folded into the box and reset to 0 so the final font always
+    carries one consistent, non-negative line box.
     """
 
-    extents = _latin_letter_extents(font)
+    extents = line_height_ink_extents(font)
     if extents is None:
         return
     y_min, y_max = extents
@@ -150,56 +134,80 @@ def ensure_minimum_line_height(font: TTFont, variant: str) -> None:
     required = y_max - y_min + margin
 
     hhea = font["hhea"]
-    current = int(hhea.ascent) - int(hhea.descent) + int(hhea.lineGap)
-    if current >= required:
+    os2 = font["OS/2"]
+    ascent = int(hhea.ascent)
+    descent = int(hhea.descent)
+    hhea_gap = int(hhea.lineGap)
+    typo_ascent = int(os2.sTypoAscender)
+    typo_descent = int(os2.sTypoDescender)
+    typo_gap = int(os2.sTypoLineGap)
+    hhea_box = ascent - descent + hhea_gap
+    typo_box = typo_ascent - typo_descent + typo_gap
+    current = max(hhea_box, typo_box)
+
+    if (
+        hhea_gap >= 0
+        and typo_gap >= 0
+        and hhea_gap == typo_gap
+        and ascent == typo_ascent
+        and descent == typo_descent
+        and current >= required
+        and ascent >= y_max
+        and descent <= y_min - margin
+    ):
         return
-    delta = required - current
-    hhea.lineGap = int(hhea.lineGap) + delta
-    font["OS/2"].sTypoLineGap = int(font["OS/2"].sTypoLineGap) + delta
+
+    # Deepen the descent to cover the ink floor (plus the variant margin) and
+    # keep the ascent above the tallest ink.  Preserve the existing box height
+    # by folding any gap into the ascent, then pin hhea / typo / win to the
+    # same box with lineGap 0.
+    new_ascent = max(ascent, typo_ascent, y_max)
+    new_descent = min(descent, typo_descent, y_min - margin)
+    target_box = max(current, required)
+    if new_ascent - new_descent < target_box:
+        new_ascent = target_box + new_descent
+
+    hhea.ascent = new_ascent
+    hhea.descent = new_descent
+    hhea.lineGap = 0
+    os2.sTypoAscender = new_ascent
+    os2.sTypoDescender = new_descent
+    os2.sTypoLineGap = 0
+    os2.usWinAscent = new_ascent
+    os2.usWinDescent = -new_descent
+    head = font["head"]
+    head.yMax = max(int(head.yMax), new_ascent, y_max)
+    head.yMin = min(int(head.yMin), new_descent, y_min)
     LOG.info(
-        "raising line gap by %d to fit Latin letters (%d -> %d, variant %s)",
-        delta,
+        "adjusting line box to fit ink (%d -> %d, variant %s): ascent %d -> %d, descent %d -> %d",
         current,
-        required,
+        new_ascent - new_descent,
         variant,
+        ascent,
+        new_ascent,
+        descent,
+        new_descent,
     )
 
 
 def apply_vertical_metrics(font: TTFont, cfg: Config, cjk_line_box: CjkLineBox | None = None) -> None:
     upem = font["head"].unitsPerEm
     y_max, y_min = _glyph_extents(font)
-    metrics: MetricsCfg = cfg.metrics
-
-    ascender = metrics.ascender if metrics.ascender is not None else int(upem * 0.88)
-    descender = metrics.descender if metrics.descender is not None else -int(upem * 0.12)
-    line_gap = metrics.line_gap if metrics.line_gap is not None else 0
-    typo_asc = metrics.typo_ascender if metrics.typo_ascender is not None else ascender
-    typo_desc = metrics.typo_descender if metrics.typo_descender is not None else descender
-    typo_gap = metrics.typo_line_gap if metrics.typo_line_gap is not None else line_gap
-    if metrics.win_ascent is not None:
-        win_asc = metrics.win_ascent
-    elif cjk_line_box is not None:
-        # Keep the base's designed win box instead of growing it to outlier
-        # glyphs such as the tall symbols in Source Han.
-        win_asc = max(ascender, cjk_line_box.win_ascent)
-    else:
-        win_asc = max(y_max, ascender)
-    if metrics.win_descent is not None:
-        win_desc = metrics.win_descent
-    elif cjk_line_box is not None:
-        win_desc = max(-descender, cjk_line_box.win_descent)
-    else:
-        win_desc = max(-y_min, -descender)
+    resolved = resolve_line_metrics(cfg, upem)
+    ascender = resolved.ascender
+    descender = resolved.descender
+    win_asc = resolved.win_ascent
+    win_desc = resolved.win_descent
 
     hhea = font["hhea"]
     hhea.ascent = ascender
     hhea.descent = descender
-    hhea.lineGap = line_gap
+    hhea.lineGap = resolved.line_gap
 
     os2 = font["OS/2"]
-    os2.sTypoAscender = typo_asc
-    os2.sTypoDescender = typo_desc
-    os2.sTypoLineGap = typo_gap
+    os2.sTypoAscender = resolved.typo_ascender
+    os2.sTypoDescender = resolved.typo_descender
+    os2.sTypoLineGap = resolved.typo_line_gap
     os2.usWinAscent = win_asc
     os2.usWinDescent = win_desc
     os2.xAvgCharWidth = _average_width(font)

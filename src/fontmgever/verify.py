@@ -17,6 +17,12 @@ from .config import Config, FreezeCfg
 from .errors import VerifyError
 from .freeze import feature_tags
 from .hint import is_hinted
+from .linebox import (
+    configured_default_line_box,
+    latin_descender_need,
+    line_height_ink_extents,
+    resolve_line_metrics,
+)
 from .ranges import RangeSet
 
 
@@ -62,6 +68,7 @@ def verify_font(
     expected_upem: int | None = None,
     mono_target: int | None = None,
     mono_ranges: RangeSet | None = None,
+    variant: str | None = None,
 ) -> Verification:
     result = Verification(path=path)
     font = TTFont(str(path), lazy=False)
@@ -88,6 +95,53 @@ def verify_font(
     check("postscript-name", ps == expected_postscript, f"nameID6={ps!r}")
     check("weight-class", font["OS/2"].usWeightClass == cfg.family.weight_class(style), f"usWeightClass={font['OS/2'].usWeightClass}")
     check("use-typo-metrics", bool(font["OS/2"].fsSelection & 0x80), f"fsSelection=0x{font['OS/2'].fsSelection:04X}")
+
+    # The typographic line box is what hhea, OS/2 typo and OS/2 win must all
+    # describe; a negative lineGap or a diverging win box breaks line spacing
+    # in GDI apps even when the outlines are fine.
+    hhea = font["hhea"]
+    os2 = font["OS/2"]
+    box = os2.sTypoAscender - os2.sTypoDescender + os2.sTypoLineGap
+    resolved = resolve_line_metrics(cfg, want_upem)
+    win_box = os2.usWinAscent + os2.usWinDescent
+    # Win metrics default to the same box as hhea/typo.  An explicit [metrics]
+    # win_* override may describe a different box until the minimum-line-height
+    # guard grows the box and re-syncs win; both outcomes are valid.
+    if cfg.metrics.win_ascent is None and cfg.metrics.win_descent is None:
+        win_ok = win_box == box
+    else:
+        win_ok = win_box in {box, resolved.win_box}
+    check(
+        "line-box-consistent",
+        (hhea.ascent - hhea.descent + hhea.lineGap) == box
+        and win_ok
+        and hhea.lineGap >= 0
+        and os2.sTypoLineGap >= 0,
+        f"hhea={hhea.ascent}/{hhea.descent}/{hhea.lineGap} "
+        f"typo={os2.sTypoAscender}/{os2.sTypoDescender}/{os2.sTypoLineGap} "
+        f"win={os2.usWinAscent}/{os2.usWinDescent}",
+    )
+    descender_need = latin_descender_need(font)
+    check(
+        "descender-contained",
+        os2.sTypoDescender <= -descender_need,
+        f"sTypoDescender={os2.sTypoDescender} need=-{descender_need}",
+    )
+    extents = line_height_ink_extents(font)
+    if extents is not None:
+        ink_y_min, ink_y_max = extents
+        check(
+            "ink-inside-line-box",
+            os2.sTypoAscender >= ink_y_max and os2.sTypoDescender <= ink_y_min,
+            f"ink={ink_y_min}..{ink_y_max} box={os2.sTypoDescender}..{os2.sTypoAscender}",
+        )
+    if variant in {"ui", "ui-mono"}:
+        default_box = configured_default_line_box(cfg, want_upem)
+        check(
+            "ui-line-height-differs",
+            box != default_box,
+            f"ui box={box} default box={default_box}",
+        )
     check("family-short-name", bool(family), f"nameID1={family!r}")
 
     if freeze_cfg is not None:

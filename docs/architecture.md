@@ -141,9 +141,9 @@ CJK base 通常带 `vhea` / `vmtx`，西文 donor 通常不带；fontTools 的 m
 
 ### 11. UI / Mono 变体不改 feature
 
-`variants.py` 只修改 `hmtx` / `glyf` / `hhea` / `OS/2`：
+`variants.py` 只修改 `hmtx` / `glyf` / `hhea` / `OS/2` / `head`：
 
-- **UI**：对配置的引号码位把左右边距各削减 `ui.quote_margin`，并把 `ui.line_gap` 加到 `hhea.lineGap` / `OS/2.sTypoLineGap`；
+- **UI**：对配置的引号码位把左右边距各削减 `ui.quote_margin`，并按 `ui.line_height` 重分配 ascent/descent 收紧行盒（`lineGap` 固定为 0，hhea / typo / win / head 同步；行盒计算与墨迹采样集中在 `linebox.py`，`merge.py` 的最小行高兜底与 `verify.py` 的校验共用同一套采样）；
 - **Mono**：以 `mono.cjk_reference` 的字宽为基准，把所有 `mono.ranges` 内字形 advance 设为 `ratio × CJK 宽度`（默认 0.5，即 2:1），可选 `fit = "center" | "scale"`。
 
 两者都在 merge 之后、命名/校验之前执行，不触碰 GSUB/GPOS，所以 `[freeze.*]` 的结果对每个变体一致。
@@ -158,6 +158,7 @@ CJK base 通常带 `vhea` / `vmtx`，西文 donor 通常不带；fontTools 的 m
 | `fontio` | 路径 | `TTFont` | 不做业务决策 |
 | `freeze` | `TTFont` + `FreezeCfg` | 修改后的 `TTFont` + 报告 | 不碰轮廓 |
 | `variants` | `TTFont` + 变体配置 | 修改后的度量/轮廓 | 不碰 GSUB/GPOS |
+| `linebox` | `TTFont` + 配置 | 墨迹采样范围与行盒目标 | 不修改字体 |
 | `merge` | 两个路径 | 合并后的 `TTFont` | 不命名 |
 | `naming` | `TTFont` + config | name 表 | 不校验 |
 | `hint` | 路径 | hinted 路径 | 不管变体选择 |

@@ -190,6 +190,7 @@ def build_weight(
             expected_upem=upem,
             mono_target=mono_target,
             mono_ranges=mono_ranges,
+            variant=variant,
         )
         result.hintings.append(HintingResult("unhinted", unhinted_path, verification))
 
@@ -212,6 +213,7 @@ def build_weight(
             expected_upem=upem,
             mono_target=mono_target,
             mono_ranges=mono_ranges,
+            variant=variant,
         )
         result.hintings.append(HintingResult("hinted", hinted_path, verification))
 

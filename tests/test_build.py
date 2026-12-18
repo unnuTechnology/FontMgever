@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fontTools.ttLib import TTFont
 
 from fontmgever.build import build_weight
@@ -99,9 +100,76 @@ def test_oversized_cjk_head_is_clamped_like_dream_han(config_file, base_font, do
     # Dream Han fix for Adobe line height: head == typographic line box.
     assert font["head"].yMax == 880
     assert font["head"].yMin == -120
-    # Windows/Office keep the base's designed win box rather than outlier glyphs.
-    assert font["OS/2"].usWinAscent == 1160
-    assert font["OS/2"].usWinDescent == 288
+    # Without explicit win metrics, win mirrors the typographic line box so
+    # hhea / typo / win stay consistent.
+    assert font["OS/2"].usWinAscent == 880
+    assert font["OS/2"].usWinDescent == 120
+
+
+def test_explicit_metrics_overrides_are_respected(
+    config_file, base_font, donor_font, tmp_path: Path
+):
+    from conftest import TEST_CONFIG
+
+    path = tmp_path / "metrics.toml"
+    path.write_text(
+        TEST_CONFIG + "\n[metrics]\nascender = 900\ndescender = -140\nwin_ascent = 1000\nwin_descent = 200\n",
+        encoding="utf-8",
+    )
+    cfg = load_config(path)
+    result = build_weight(
+        cfg,
+        cfg.combos[0],
+        "default",
+        "Regular",
+        base_font,
+        donor_font,
+        work_dir=tmp_path / "work-metrics",
+        dist_dir=tmp_path / "dist-metrics",
+        hinting_variants=("unhinted",),
+        source_tags={"cjk": "test", "latin": "test"},
+    )
+    font = TTFont(str(result.hintings[0].path))
+    # Explicit hhea/typo values are used, and explicit win metrics are kept.
+    assert (font["hhea"].ascent, font["hhea"].descent) == (900, -140)
+    assert (font["OS/2"].sTypoAscender, font["OS/2"].sTypoDescender) == (900, -140)
+    assert (font["OS/2"].usWinAscent, font["OS/2"].usWinDescent) == (1000, 200)
+    assert result.hintings[0].verification.ok
+
+
+def test_ui_line_height_guard_and_ui_box_differs_from_default(
+    config_file, base_font, donor_font, tmp_path: Path
+):
+    from dataclasses import replace
+
+    from fontmgever.errors import VerifyError
+    from fontmgever.linebox import ui_line_box
+
+    cfg = load_config(config_file)
+
+    # A line_height too tight to hold the CJK top and descender need grows the
+    # box instead of clipping ink.
+    tiny = replace(cfg, ui=replace(cfg.ui, line_height=0.5))
+    font = TTFont(str(base_font))
+    asc, desc, box = ui_line_box(font, tiny)
+    assert (asc, desc, box) == (880, -240, 1120)
+
+    # ui.line_height == 1.0 gives the same box as the default metrics; verify
+    # rejects the no-op UI variant.
+    noop = replace(cfg, ui=replace(cfg.ui, line_height=1.0))
+    with pytest.raises(VerifyError, match="ui-line-height-differs"):
+        build_weight(
+            noop,
+            noop.combos[0],
+            "ui",
+            "Regular",
+            base_font,
+            donor_font,
+            work_dir=tmp_path / "work-noop",
+            dist_dir=tmp_path / "dist-noop",
+            hinting_variants=("unhinted",),
+            source_tags={"cjk": "test", "latin": "test"},
+        )
 
 
 def test_line_height_keeps_ui_latin_inside_and_mono_adds_margin(base_font):
@@ -120,12 +188,17 @@ def test_line_height_keeps_ui_latin_inside_and_mono_adds_margin(base_font):
 
     ui = prepared()
     ensure_minimum_line_height(ui, "ui")
-    # 978 ink height - (880 - -120) = 28 units of extra gap.
-    assert ui["hhea"].lineGap == -22
-    assert ui["OS/2"].sTypoLineGap == -22
+    # UI deepens the descent to cover the ink instead of keeping a negative
+    # lineGap: 880 / -216 with a zero gap.
+    assert (ui["hhea"].ascent, ui["hhea"].descent, ui["hhea"].lineGap) == (880, -216, 0)
+    assert (ui["OS/2"].sTypoAscender, ui["OS/2"].sTypoDescender, ui["OS/2"].sTypoLineGap) == (880, -216, 0)
+    assert (ui["OS/2"].usWinAscent, ui["OS/2"].usWinDescent) == (880, 216)
+    assert (ui["head"].yMax, ui["head"].yMin) == (880, -216)
 
     mono = prepared()
     ensure_minimum_line_height(mono, "mono")
     # Mono keeps 20 units (2% UPEM) of breathing room beyond the same ink box.
-    assert mono["hhea"].lineGap == -2
-    assert mono["OS/2"].sTypoLineGap == -2
+    assert (mono["hhea"].ascent, mono["hhea"].descent, mono["hhea"].lineGap) == (880, -236, 0)
+    assert (mono["OS/2"].sTypoAscender, mono["OS/2"].sTypoDescender, mono["OS/2"].sTypoLineGap) == (880, -236, 0)
+    assert (mono["OS/2"].usWinAscent, mono["OS/2"].usWinDescent) == (880, 236)
+    assert (mono["head"].yMax, mono["head"].yMin) == (880, -236)
