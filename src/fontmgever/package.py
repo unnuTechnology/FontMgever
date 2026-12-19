@@ -279,7 +279,7 @@ def release_notes(cfg: Config, info: dict, archives: list[PackageArchive]) -> st
 
 ## 使用
 
-1. 在「发布资产」中选择需要的组合、风格变体（Default / UI / Mono）与 Hinting 版本。
+1. 在「发布资产」中选择需要的组合、风格变体（Default / UI / Mono / UI Mono）与 Hinting 版本。
 2. 解压后得到 `ttf/*.ttf`、`OFL.txt` 与 `build-info.json`。
 3. 安装前可对照上表核对 SHA-256：`sha256sum <文件名>`。
 4. 同一家族安装新版本前，请先移除旧版本，避免应用识别到重复家族名。
